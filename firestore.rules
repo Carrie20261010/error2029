@@ -1,0 +1,65 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // MistakeRecord Validation
+    function isValidMistakeRecord(data) {
+      return data.keys().hasAll(['userId', 'subject', 'grade', 'originalText', 'knowledgePoint', 'variants', 'createdAt', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && data.subject is string && data.subject.size() <= 50
+        && data.grade is string && data.grade.size() <= 50
+        && data.originalText is string && data.originalText.size() <= 5000
+        && data.knowledgePoint is string && data.knowledgePoint.size() <= 200
+        && data.variants is list
+        && data.variants.size() <= 3
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    match /mistakes/{mistakeId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(mistakeId)
+        && isValidMistakeRecord(incoming());
+        
+      allow update: if isSignedIn() 
+        && isOwner(existing().userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Allow updating variants or knowledge point if the user regenerates or edits
+          incoming().diff(existing()).affectedKeys().hasOnly(['variants', 'knowledgePoint', 'originalText', 'updatedAt', 'originalAnswer', 'originalAnalysis'])
+        );
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+  }
+}

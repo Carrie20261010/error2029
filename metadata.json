@@ -1,0 +1,7 @@
+{
+  "name": "错题举一反三打印机",
+  "description": "全科错题管理工具：支持拍照 OCR 识别、知识点提取、智能生成变式题（举一反三）及 PDF 打印。解析侧重易错点分析，助你深度掌握薄弱知识点。",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

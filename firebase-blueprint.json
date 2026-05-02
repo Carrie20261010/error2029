@@ -1,0 +1,39 @@
+{
+  "entities": {
+    "MistakeRecord": {
+      "title": "Mistake Record",
+      "description": "A record of a mistaken problem and its generated variants.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who owns this record." },
+        "subject": { "type": "string", "enum": ["语文", "数学", "英语", "综合"] },
+        "grade": { "type": "string" },
+        "originalText": { "type": "string", "description": "The recognized text of the original problem." },
+        "originalAnswer": { "type": "string", "description": "Correct answer for the original problem." },
+        "originalAnalysis": { "type": "string", "description": "Analysis for the original problem." },
+        "originalImageUrl": { "type": "string", "description": "Optional URL for the original image." },
+        "knowledgePoint": { "type": "string", "description": "The central knowledge point identified." },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "answer": { "type": "string" },
+              "analysis": { "type": "string", "description": "Analysis focusing on common mistakes." }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "originalText", "knowledgePoint", "variants", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "mistakes/{mistakeId}": {
+      "schema": "MistakeRecord",
+      "description": "Collection of user's mistaken problems and generated variants."
+    }
+  }
+}
